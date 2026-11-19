@@ -1,3 +1,5 @@
+import Lectures.Check   -- `#check_prop`: random testing with Plausible
+
 /-
   Lecture: Functional Programming in Lean — Basics (Week 1)
 
@@ -170,6 +172,73 @@ def myMax (x y : Int) : Int :=
 #guard myMax 100 5 == 100
 -- ANCHOR_END: myMax-tests
 
+/-! ### Properties of myMax, checked on random inputs by Plausible
+
+  `#check_prop P` (see Check.lean) tries ~100 random inputs: it reports
+  "Unable to find a counter-example" if `P` held on all of them, and fails
+  the build (like a failing `#guard`) if it finds an input where `P` is false.
+-/
+
+-- ANCHOR: myMax-props
+-- the result is at least as big as each input
+def myMax_ge : Prop := ∀ x y : Int, myMax x y ≥ x ∧ myMax x y ≥ y
+
+-- the result is one of the two inputs
+def myMax_either : Prop := ∀ x y : Int, myMax x y = x ∨ myMax x y = y
+
+-- the order of the inputs does not matter
+def myMax_comm : Prop := ∀ x y : Int, myMax x y = myMax y x
+
+-- the max of a number with itself is that number
+def myMax_self : Prop := ∀ x : Int, myMax x x = x
+-- ANCHOR_END: myMax-props
+
+-- ANCHOR: myMax-check
+#check_prop myMax_ge          -- Unable to find a counter-example
+#check_prop myMax_either      -- Unable to find a counter-example
+#check_prop myMax_comm        -- Unable to find a counter-example
+#check_prop myMax_self        -- Unable to find a counter-example
+-- ANCHOR_END: myMax-check
+
+
+-- ANCHOR: myMax-proof
+theorem MyMax_ge : myMax_ge := by
+  unfold myMax_ge; grind [myMax]
+
+theorem MyMax_either : myMax_either := by
+  unfold myMax_either; grind [myMax]
+
+theorem MyMax_comm : myMax_comm := by
+  unfold myMax_comm; grind [myMax]
+
+theorem MyMax_self : myMax_self := by
+  intro x
+  calc myMax x x
+      = (if x ≥ x then x else x) := by grind [myMax]
+    _ = x                        := by grind
+-- ANCHOR_END: myMax-proof
+
+-- A *wrong* property: Plausible finds (and reports) a counter-example.
+-- (`randomSeed` fixes the random inputs so the message below is stable.)
+-- ANCHOR: myMax-bad-prop
+def myMax_left : Prop := ∀ x y : Int, myMax x y = x
+-- ANCHOR_END: myMax-bad-prop
+
+/--
+error:
+===================
+Found a counter-example!
+x := 1
+y := 2
+issue: 2 = 1 does not hold
+(0 shrinks)
+-------------------
+-/
+#guard_msgs in
+-- ANCHOR: myMax-bad-check
+#check_prop myMax_left {randomSeed := some 42}
+-- ANCHOR_END: myMax-bad-check
+
 /-! ## EXERCISE: abs — the first specification -/
 
 -- ANCHOR: abs-type
@@ -182,17 +251,63 @@ def abs (x : Int) : Int := /-?-/if x < 0 then -x else x/-?-/
 #guard abs 5 == 5
 -- ANCHOR_END: abs-tests
 
--- ANCHOR: abs-spec
-def abs_nonneg : Prop := ∀ x : Int, abs x ≥ 0
--- ANCHOR_END: abs-spec
+/-! ### QUIZ: which of these props about abs is FALSE? (answer: abs_add) -/
 
-/-! ## Bool vs Prop -/
+-- ANCHOR: abs-props
+def abs_nonneg : Prop := ∀ x : Int, abs x ≥ 0                         -- A
 
--- ANCHOR: bool-vs-prop
-#check abs 5 ≥ 0                -- abs 5 ≥ 0 : Prop
-#eval  abs 5 ≥ 0                -- true    (a *single* case can be decided)
-#check ∀ x : Int, abs x ≥ 0     -- a Prop about *infinitely* many cases
--- ANCHOR_END: bool-vs-prop
+def abs_neg    : Prop := ∀ x : Int, abs (-x) = abs x                  -- B
+
+def abs_add    : Prop := ∀ x y : Int, abs (x + y) = abs x + abs y     -- C
+
+def abs_abs    : Prop := ∀ x : Int, abs (abs x) = abs x               -- D
+
+def abs_ge     : Prop := ∀ x : Int, abs x ≥ x                         -- E
+-- ANCHOR_END: abs-props
+
+-- ANCHOR: abs-check
+#check_prop abs_nonneg        -- Unable to find a counter-example
+#check_prop abs_neg           -- Unable to find a counter-example
+#check_prop abs_abs           -- Unable to find a counter-example
+#check_prop abs_ge            -- Unable to find a counter-example
+-- ANCHOR_END: abs-check
+
+/--
+error:
+===================
+Found a counter-example!
+x := 1
+y := -1
+issue: 0 = 2 does not hold
+(3 shrinks)
+-------------------
+-/
+#guard_msgs in
+-- ANCHOR: abs-bad-check
+#check_prop abs_add {randomSeed := some 42}
+-- ANCHOR_END: abs-bad-check
+
+-- ANCHOR: abs-proof
+theorem Abs_nonneg : abs_nonneg := by
+  unfold abs_nonneg; grind [abs]
+
+theorem Abs_neg : abs_neg := by
+  unfold abs_neg; grind [abs]
+
+theorem Abs_abs : abs_abs := by
+  unfold abs_abs; grind [abs]
+
+theorem Abs_ge : abs_ge := by
+  unfold abs_ge; grind [abs]
+-- ANCHOR_END: abs-proof
+
+/-! ## Test vs Prop -/
+
+-- ANCHOR: test-vs-prop
+#eval abs 5 ≥ 0                 -- a Bool: *single* input ...
+#guard (abs 5 ≥ 0) == true      -- ... that evaluates to `true`
+#check ∀ x : Int, abs x ≥ 0     -- a Prop: *infinite* inputs
+-- ANCHOR_END: test-vs-prop
 
 /-- error: failed to synthesize
   Decidable (∀ (x : Int), abs x ≥ 0)
@@ -203,6 +318,32 @@ Hint: Additional diagnostic information may be available using the `set_option d
 #eval ∀ x : Int, abs x ≥ 0      -- error: cannot run infinitely many tests!
 -- ANCHOR_END: prop-no-eval
 
+/-! ## How to return multiple outputs? -/
+
+-- ANCHOR: digits
+def digits (n : Nat) : Nat × Nat := /-?-/(n / 10, n % 10)/-?-/
+
+#eval digits 47              -- (4, 7)
+-- ANCHOR_END: digits
+
+-- ANCHOR: digits-tests
+#guard digits 47 == (4, 7)
+#guard digits 90 == (9, 0)
+-- ANCHOR_END: digits-tests
+
+-- ANCHOR: digits-ok-prop
+-- putting the two digits back together gives the original number
+def digits_ok : Prop :=
+  ∀ n : Nat, let ds := digits n; ds.1 * 10 + ds.2 = n
+
+#check_prop digits_ok
+-- ANCHOR_END: digits-ok-prop
+
+
+-- ANCHOR: digits-ok-proof
+theorem Digits_ok : digits_ok := by
+  unfold digits_ok; grind [digits]
+-- ANCHOR_END: digits-ok-proof
 /-! ## Tuples -/
 
 -- ANCHOR: tuples
@@ -218,25 +359,10 @@ def tup3 : /-?-/(Nat × Float) × Bool/-?-/ := ((7, 5.2), true)
 -- ANCHOR_END: quiz-tup
 
 -- ANCHOR: tup-nest
-example : (Nat × Float × Bool) = (Nat × (Float × Bool)) := rfl
-example : (7, 5.2, true) = (7, (5.2, true)) := rfl
+#guard (7, 5.2, true) == (7, (5.2, true))
 -- ANCHOR_END: tup-nest
 
 /-! ## Extracting values from tuples -/
-
--- ANCHOR: tup-match
-def fst3 (t : α × β × γ) : α :=
-  match t with
-  | (x1, _, _) => x1
-
-def snd3 (t : α × β × γ) : β :=
-  match t with
-  | (_, x2, _) => x2
-
-def thd3 (t : α × β × γ) : γ :=
-  match t with
-  | (_, _, x3) => x3
--- ANCHOR_END: tup-match
 
 -- ANCHOR: tup-proj
 #eval tup2.1        -- 'a'
@@ -247,6 +373,10 @@ def thd3 (t : α × β × γ) : γ :=
 /-! ## QUIZ: snd3 -/
 
 -- ANCHOR: quiz-snd3
+def snd3 (t : α × β × γ) : β := t.2.1
+
+#guard tup2 == ('a', 5.2, 7)
+
 def quiz := snd3 tup2
 -- ANCHOR_END: quiz-snd3
 #guard quiz == 5.2
@@ -263,7 +393,7 @@ def swap (p : α × β) : β × α := /-?-/(p.2, p.1)/-?-/
 -- ANCHOR_END: swap-tests
 
 -- ANCHOR: swap-spec
-def swap_swap : Prop := ∀ (p : Nat × String), swap (swap p) = p
+def swap_swap : Prop := ∀ (p : Int × String), swap (swap p) = p
 -- ANCHOR_END: swap-spec
 
 /-! ## EXERCISE: clamp — nested if -/
@@ -275,13 +405,14 @@ def clamp (lo hi x : Int) : Int :=
 
 -- ANCHOR: clamp-tests
 #guard clamp 0 10 (-5) == 0
-#guard clamp 0 10 5    == 5
+#guard clamp 0 10 3    == 3
+#guard clamp 0 10 8    == 8
 #guard clamp 0 10 15   == 10
 -- ANCHOR_END: clamp-tests
 
 -- ANCHOR: clamp-spec
 def clamp_between : Prop :=
-  ∀ lo hi x : Int, lo ≤ hi → lo ≤ clamp lo hi x ∧ clamp lo hi x ≤ hi
+  /-?-/∀ lo hi x, lo ≤ hi → lo ≤ clamp lo hi x ∧ clamp lo hi x ≤ hi/-?-/
 -- ANCHOR_END: clamp-spec
 
 /-! ## EXERCISE: isLeapYear — why one example is not enough -/

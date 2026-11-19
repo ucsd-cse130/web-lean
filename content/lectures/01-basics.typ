@@ -1,9 +1,54 @@
-#import "../../config.typ": fig, gap, side-fig, snippet, template, tufted
+#import "../../config.typ": diagram-fig, fig, gap, side-fig, snippet, template, tufted
 #show: template.with(title: "Lean Crash Course Part I")
 
 // All Lean code on this page comes from code/Lectures/Basics.lean,
 // which is checked by `make check` (lake build).
 #let code(name) = snippet("Basics", name)
+
+// The design recipe as a fletcher diagram (embedded in the HTML as an SVG)
+#import "@preview/fletcher:0.5.8": diagram, edge, node
+#let recipe = {
+  set text(font: "New Computer Modern", size: 11pt)
+  let step(pos, n, name, lean, color, id) = node(
+    pos,
+    align(center, stack(
+      spacing: 5pt,
+      text(size: 8pt, fill: color.darken(45%), weight: "bold")[STEP #n],
+      text(size: 13pt, weight: "bold", name),
+      text(size: 8pt, font: "DejaVu Sans Mono", fill: luma(30%), lean),
+    )),
+    fill: color.lighten(80%),
+    stroke: 1pt + color.darken(10%),
+    corner-radius: 6pt,
+    inset: 8pt,
+    width: 22mm,
+    name: id,
+  )
+  diagram(
+    spacing: (9mm, 7mm),
+    edge-stroke: 1pt + luma(35%),
+    mark-scale: 80%,
+    step((0, 0), 1, [Tests], [\#guard], rgb("#4c9be8"), <tests>),
+    step((1, 0), 2, [Types], [f : A → B], rgb("#9b6ee0"), <types>),
+    step((2, 0), 3, [Code], [def f ...], rgb("#3fb27f"), <code>),
+    step((3, 0), 4, [Props], [\#check_prop], rgb("#e8a33c"), <props>),
+    step((4, 0), 5, [Proofs], [theorem], rgb("#e05d5d"), <proofs>),
+    edge(<tests>, <types>, "-|>"),
+    edge(<types>, <code>, "-|>"),
+    edge(<code>, <props>, "-|>"),
+    edge(<props>, <proofs>, "-|>"),
+    // below: Plausible finds a counter-example
+    edge(<props>, "d,l,u", "-|>", corner-radius: 5pt, label-pos: 0.5, label-side: left, label-sep: 3pt, text(
+      size: 9pt,
+      fill: luma(30%),
+    )[_counter-example?_ fix it!]),
+    // above: the proof does not go through
+    edge(<proofs>, "u,l,l,d", "-|>", corner-radius: 5pt, label-pos: 0.5, label-side: right, label-sep: 3pt, text(
+      size: 9pt,
+      fill: luma(30%),
+    )[_can't prove it?_ fix it!]),
+  )
+}
 
 = Lean Crash Course Part I
 
@@ -325,15 +370,7 @@ If a test fails, the _file does not compile_.
 
 #link("https://www.htdp.org/")[A Recipe]
 
-*Step 1:* Write some _tests_
-
-*Step 2:* Write the _type_
-
-*Step 3:* Write the _code_
-
-*Step 4:* Write some _properties_
-
-*Step 5:* Write the _proof_
+#diagram-fig(recipe)
 
 #gap
 
@@ -345,19 +382,59 @@ Write a function that returns the _maximum_ of two inputs
 
 #code("myMax-tests")
 
-*2. Type*
+*2. Types*
 
 #code("myMax")
 
 *3. Code:* Fill in the `???` above
 
-*4. Properties*
+*4. Props:* what should be true for _all_ inputs?
 
-```lean
-def myMax (a b : Int) : Int :=
-  if a ≥ b then a else b
+#code("myMax-props")
+
+A `Prop` is a _statement_ ... that may be true or false.
+
+#gap
+
+== Checking Props with Plausible
+
+#link("https://github.com/leanprover-community/plausible")[Plausible]
+validates a `Prop` by running on ~100 _random_ inputs
+
+#code("myMax-check")
+
+If the prop is false on some input, the _file does not compile_ (just like `#guard`)
+
+#gap
+
+== When a Prop is Wrong
+
+What if we write `Prop` that is _not_ true for all inputs?
+
+#code("myMax-bad-prop")
+
+#code("myMax-bad-check")
+
+Plausible finds a *counter-example*
+
+```
+Found a counter-example!
+x := 1
+y := 2
+issue: 2 = 1 does not hold
 ```
 
+The bug can be in the _code_ ... or in the _prop_!
+
+#gap
+
+== EXERCISE: `myMax` (continued)
+
+*5. Proofs* Use Lean to _prove_ those properties _for all_ inputs!
+
+#code("myMax-proof")
+
+We will return to this _later_ in the quarter...
 
 #gap
 
@@ -369,27 +446,66 @@ Write a function that returns the _absolute value_ of an `Int`
 
 #code("abs-tests")
 
-*2. Type & 3. Code*
+*2. Types*
 
 #code("abs-type")
 
-*4. Specification*
+*3. Code:* Fill in the `???` above
 
-#code("abs-spec")
+#gap
+
+== QUIZ: Props about `abs`
+
+*4. Props:* Which of these props is *false*?
+
+#code("abs-props")
 
 A `Prop` is a _statement_ ... that may be true or false.
 
 #gap
 
-== Tests vs. Specifications
+== Checking the `abs` Props with Plausible
 
-#code("bool-vs-prop")
+The true props survive ~100 random inputs
 
-A _test_ checks *one* input; a _specification_ talks about *all* inputs
+#code("abs-check")
+
+But one prop does not ...
+
+#code("abs-bad-check")
+
+```
+Found a counter-example!
+x := 1
+y := -1
+issue: 0 = 2 does not hold
+```
+
+`abs (1 + -1) = 0` but `abs 1 + abs (-1) = 2`
+
+#gap
+
+== EXERCISE: `abs` (continued)
+
+*5. Proofs* Use Lean to _prove_ the true props _for all_ inputs!
+
+#code("abs-proof")
+
+#gap
+
+== Tests vs. Properties
+
+A _test_ checks *one* input
+
+
+#code("test-vs-prop")
+
+A _prop_ talks about *all* inputs
+
 
 #code("prop-no-eval")
 
-So how can we _check_ a specification? Stay tuned...
+We can either *randomly test* or *formally prove* a `Prop`.
 
 #gap
 
@@ -397,15 +513,22 @@ So how can we _check_ a specification? Stay tuned...
 
 #gap
 
+
 == Tuples
 
 A type for packing `n` different kinds of values into a single "struct"
 
-```
-T1 × ... × Tn
+```lean
+(T1 × T2 × T3 × T4)
 ```
 
-For example
+but actually that is secretly a _nested pair_ of the form
+
+```lean
+(T1 × (T2 × (T3 × T4)))
+```
+
+So tuples *nest to the right* in Lean. For example
 
 #code("tuples")
 
@@ -429,13 +552,13 @@ What is the type `???` of `tup3`?
 
 #gap
 
-== Tuples Nest to the Right
+== Recall! Tuples Nest to the Right
 
 In Lean, `A × B × C` _means_ `A × (B × C)`
 
 #code("tup-nest")
 
-(So options *B* and *C* in the quiz are the _same_ type!)
+So options *B* and *C* in the quiz are the _same_!
 
 #gap
 
@@ -447,13 +570,15 @@ We can *create* a tuple of three values `e1`, `e2`, and `e3` ...
 (e1, e2, e3)
 ```
 
+but internally, that is just
+
+```
+(e1, (e2, e3))
+```
+
 ... but how to *extract* the values from this tuple?
 
-*Pattern Matching* via `match` expressions
-
-#code("tup-match")
-
-or via *projections* `.1` and `.2`
+Via *projections* `.1` and `.2`
 
 #code("tup-proj")
 
@@ -477,6 +602,29 @@ What is the value of `quiz` defined as
 
 #gap
 
+== Example: `digits`
+
+A function that returns the _first_ and _last_ digit of a two-digit number
+
+*1. Test*
+
+#code("digits-tests")
+
+*2. Type* and *3. Code*
+
+#code("digits")
+
+*4. Prop* for `digits`
+
+#code("digits-ok-prop")
+
+*5. Proof* for `digits`
+
+#code("digits-ok-proof")
+
+#gap
+
+/*
 == EXERCISE: `swap`
 
 *1. Tests*
@@ -492,6 +640,7 @@ What is the value of `quiz` defined as
 #code("swap-spec")
 
 #gap
+*/
 
 == EXERCISE: `clamp`
 
@@ -503,12 +652,13 @@ What is the value of `quiz` defined as
 
 #code("clamp")
 
-*4. Specification:* the result always lies between `lo` and `hi`
+*4. Specification:* the result is between `lo` and `hi`
 
 #code("clamp-spec")
 
 #gap
 
+/*
 == EXERCISE: `isLeapYear`
 
 *1. Tests:* why is _one_ example not enough?
@@ -533,22 +683,42 @@ What is the value of `quiz` defined as
 
 #gap
 
-== Recap
+*/
 
-#fig("trinity.png", width: 60%)
+== Recap: Trinity
+
+#side-fig("trinity.png")
 
 - Core program element is an *expression*
-- Every _valid_ expression has a *type* (determined at compile-time)
-- Every _valid_ expression reduces to a _value_ (computed at run-time)
+- Every _valid_ expression has a *type*
+- Every _valid_ expression _reduces_ to a *value*
 
-*Execution*
+#gap
 
+== Recap: Types
+
+#side-fig("trinity.png")
+
+- Checked at _compile_ time
+- Basic types: `Nat`, `Bool`, etc.
+- Function types: `A -> B`
+- Tuple types: `A × B`
+
+#gap
+
+== Recap: Code
+
+#side-fig("trinity.png")
+
+- Reduction is _substitution_ (equals by equals)
 - Basic values & operators
-- Execution / Function Calls just _substitute equals by equals_
 - Pack data into _tuples_
-- Unpack data via _pattern-matching_
+- Unpack data via _projections_ `.1` and `.2`
 
-*Specification*
+#gap
 
-- _Tests_ (`#guard`) check examples
-- _Specifications_ (`Prop`) describe _all_ inputs
+== Recap: Recipe
+
+#diagram-fig(recipe)
+
+#gap

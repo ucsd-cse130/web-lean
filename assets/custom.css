@@ -108,3 +108,31 @@ pre > code {
     width: max-content;
     max-width: 87.5%;
 }
+
+/* Larger inline code in running text, e.g. `Prop` (Tufte CSS default: 1.0rem,
+   which looks small next to the 1.4rem body text) */
+p code, li code, td code, th code {
+    font-size: 1.2rem;
+}
+
+/* Code font: Fira Code (loaded from Google Fonts in config.typ). Its math
+   symbols (→, ≤, ∧, ...) sit on the same line as `-` and `=`, unlike Menlo's. */
+code, pre > code {
+    font-family: "Fira Code", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+}
+
+/* Diagrams drawn in Typst (config.typ: diagram-fig), embedded as inline SVG */
+.diagram-fig {
+    margin: 1.5em 0;
+}
+.diagram-fig svg {
+    display: block;
+    width: 100% !important;   /* override the size Typst writes on the <svg> */
+    height: auto !important;
+}
+@media (max-width: 760px) {
+    .diagram-fig { width: 100% !important; }
+}
+@media (prefers-color-scheme: dark) {
+    .diagram-fig svg { filter: invert(1) hue-rotate(180deg); }
+}

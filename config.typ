@@ -34,6 +34,7 @@
   lang: "en",
   css: (
     "https://cdnjs.cloudflare.com/ajax/libs/tufte-css/1.8.0/tufte.min.css",
+    "https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&display=swap",
     "/assets/tufted.css",
     "/assets/custom.css",
   ),
@@ -114,6 +115,15 @@
     .replace(regex("(?s)/-\?-/.*?/-\?-/"), "???")
   raw(body, block: true, lang: lang)
 }
+
+// A Typst drawing (e.g. a fletcher or cetz diagram) embedded as an inline SVG,
+// centered and scaled to fit; `width` is relative to the full section width.
+// Inverted in dark mode (see .diagram-fig in custom.css).
+#let diagram-fig(body, width: 80%) = html.elem(
+  "div",
+  attrs: (class: "diagram-fig", style: "width: " + repr(width) + ";"),
+  html.frame(body),
+)
 
 // Vertical whitespace between "slides" in lecture notes (was runs of <br>)
 #let gap = html.elem("div", attrs: (class: "slide-gap"))

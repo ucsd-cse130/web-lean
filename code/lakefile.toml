@@ -5,3 +5,9 @@ defaultTargets = ["Lectures"]
 [[lean_lib]]
 name = "Lectures"
 globs = ["Lectures.+"]
+
+# Property-based testing (QuickCheck for Lean): the `plausible` tactic
+[[require]]
+name = "plausible"
+git = "https://github.com/leanprover-community/plausible"
+rev = "v4.36.0"
