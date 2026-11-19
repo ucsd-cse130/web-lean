@@ -1,0 +1,14 @@
+{
+  // Whenever a .typ, .css or .lean file is saved: check the Lean lecture code
+  // (make check), copy assets (make assets) and rebuild the site (make html).
+  // Requires the "Run on Save" extension: emeraldwalk.RunOnSave
+  "emeraldwalk.runonsave": {
+    "commands": [
+      {
+        "match": "\\.(typ|css|lean)$",
+        "cmd": "make -k -C ${workspaceFolder} check assets html",
+        "isAsync": true
+      }
+    ]
+  }
+}
