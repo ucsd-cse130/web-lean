@@ -1,54 +1,9 @@
-#import "../../config.typ": diagram-fig, fig, gap, side-fig, snippet, template, tufted
+#import "../../config.typ": diagram-fig, fig, gap, recipe, side-fig, snippet, template, tufted
 #show: template.with(title: "Lean Crash Course Part I")
 
 // All Lean code on this page comes from code/Lectures/Basics.lean,
 // which is checked by `make check` (lake build).
 #let code(name) = snippet("Basics", name)
-
-// The design recipe as a fletcher diagram (embedded in the HTML as an SVG)
-#import "@preview/fletcher:0.5.8": diagram, edge, node
-#let recipe = {
-  set text(font: "New Computer Modern", size: 11pt)
-  let step(pos, n, name, lean, color, id) = node(
-    pos,
-    align(center, stack(
-      spacing: 5pt,
-      text(size: 8pt, fill: color.darken(45%), weight: "bold")[STEP #n],
-      text(size: 13pt, weight: "bold", name),
-      text(size: 8pt, font: "DejaVu Sans Mono", fill: luma(30%), lean),
-    )),
-    fill: color.lighten(80%),
-    stroke: 1pt + color.darken(10%),
-    corner-radius: 6pt,
-    inset: 8pt,
-    width: 22mm,
-    name: id,
-  )
-  diagram(
-    spacing: (9mm, 7mm),
-    edge-stroke: 1pt + luma(35%),
-    mark-scale: 80%,
-    step((0, 0), 1, [Tests], [\#guard], rgb("#4c9be8"), <tests>),
-    step((1, 0), 2, [Types], [f : A → B], rgb("#9b6ee0"), <types>),
-    step((2, 0), 3, [Code], [def f ...], rgb("#3fb27f"), <code>),
-    step((3, 0), 4, [Props], [\#check_prop], rgb("#e8a33c"), <props>),
-    step((4, 0), 5, [Proofs], [theorem], rgb("#e05d5d"), <proofs>),
-    edge(<tests>, <types>, "-|>"),
-    edge(<types>, <code>, "-|>"),
-    edge(<code>, <props>, "-|>"),
-    edge(<props>, <proofs>, "-|>"),
-    // below: Plausible finds a counter-example
-    edge(<props>, "d,l,u", "-|>", corner-radius: 5pt, label-pos: 0.5, label-side: left, label-sep: 3pt, text(
-      size: 9pt,
-      fill: luma(30%),
-    )[_counter-example?_ fix it!]),
-    // above: the proof does not go through
-    edge(<proofs>, "u,l,l,d", "-|>", corner-radius: 5pt, label-pos: 0.5, label-side: right, label-sep: 3pt, text(
-      size: 9pt,
-      fill: luma(30%),
-    )[_can't prove it?_ fix it!]),
-  )
-}
 
 = Lean Crash Course Part I
 
@@ -256,7 +211,7 @@ What is the _value_ of `quiz`?
 In Lean, a *function is a value* that has a type
 
 ```
-A → B
+A -> B
 ```
 
 A function that
@@ -296,7 +251,7 @@ A function that
 - returns one _output_ `B` has the type
 
 ```
-A1 → A2 → A3 → B
+A1 -> A2 -> A3 -> B
 ```
 
 For example
@@ -315,15 +270,15 @@ What is the type of `quiz` ?
 
 #code("quiz-fun")
 
-*A.* `Int → Int`
+*A.* `Int -> Int`
 
-*B.* `Int → Bool`
+*B.* `Int -> Bool`
 
-*C.* `Int → Int → Int`
+*C.* `Int -> Int -> Int`
 
-*D.* `Int → Int → Bool`
+*D.* `Int -> Int -> Bool`
 
-*E.* `Int × Int → Bool`
+*E.* `Int × Int -> Bool`
 
 #gap
 

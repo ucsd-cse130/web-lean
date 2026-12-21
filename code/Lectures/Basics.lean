@@ -423,10 +423,10 @@ def isLeapYear (y : Nat) : Bool :=
 -- ANCHOR_END: leap
 
 -- ANCHOR: leap-tests
-#guard isLeapYear 2024 == true     -- divisible by 4
 #guard isLeapYear 2023 == false    -- not divisible by 4
-#guard isLeapYear 1900 == false    -- divisible by 100 ...
-#guard isLeapYear 2000 == true     -- ... unless divisible by 400
+#guard isLeapYear 2024 == true     -- div-by 4
+#guard isLeapYear 1900 == false    -- but not div-by 100 ...
+#guard isLeapYear 2000 == true     -- unless div-by 400 ...
 -- ANCHOR_END: leap-tests
 
 /-! ## EXERCISE: quadrant — boundary examples -/
