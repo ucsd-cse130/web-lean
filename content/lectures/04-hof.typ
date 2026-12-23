@@ -61,7 +61,8 @@
 #let filter-instance-fig = align(center, stack(
   spacing: 10pt,
   // code-card(
-  //   [#kw[def] filter #hi(c-red)[f] : List α → List α],
+  //   [#kw[def] filter #hi(c-red)[f] (xs : List α) : List α :=],
+  //   [#sp(1)#kw[match] xs #kw[with]],
   //   [#sp(1)| []#sp(5)=> []],
   //   [#sp(1)| x :: xs =>],
   //   [#sp(3)#kw[if] #hi(c-red)[f x] #kw[then] x :: filter #hi(c-red)[f] xs],
@@ -112,7 +113,8 @@
 #let map-instance-fig = align(center, stack(
   spacing: 10pt,
   code-card(
-    [#kw[def] map #hi(c-red)[f] (l: List α) : List β],
+    [#kw[def] map #hi(c-red)[f] (l: List α) : List β :=],
+    [#sp(1)#kw[match] l #kw[with]],
     [#sp(1)| []#sp(5)=> []],
     [#sp(1)| x :: xs => #hi(c-red)[f x] :: map #hi(c-red)[f] xs],
   ),
@@ -130,23 +132,27 @@
     dir: ltr,
     spacing: 8pt,
     code-card(
-      [#kw[def] len],
+      [#kw[def] len l :=],
+      [#sp(1)#kw[match] l #kw[with]],
       [#sp(1)| []#sp(5)=> #hi(c-purple)[0]],
       [#sp(1)| \_ :: xs => #hi(c-purple)[1 +] len xs],
     ),
     code-card(
-      [#kw[def] sum],
+      [#kw[def] sum l :=],
+      [#sp(1)#kw[match] l #kw[with]],
       [#sp(1)| []#sp(5)=> #hi(c-green)[0]],
       [#sp(1)| x :: xs => #hi(c-green)[x +] sum xs],
     ),
     code-card(
-      [#kw[def] cat],
+      [#kw[def] cat l :=],
+      [#sp(1)#kw[match] l #kw[with]],
       [#sp(1)| []#sp(5)=> #hi(c-orange)[""]],
       [#sp(1)| x :: xs => #hi(c-orange)[x ++] cat xs],
     ),
   ),
   code-card(
-    [#kw[def] foldr #hi(c-red)[f b] : List α → β],
+    [#kw[def] foldr #hi(c-red)[f b] l :=],
+    [#sp(1)#kw[match] l #kw[with]],
     [#sp(1)| []#sp(5)=> #hi(c-red)[b]],
     [#sp(1)| x :: xs => #hi(c-red)[f] x (foldr #hi(c-red)[f b] xs)],
   ),
@@ -155,7 +161,8 @@
 #let foldr-instance-fig = align(center, stack(
   spacing: 10pt,
   code-card(
-    [#kw[def] foldr #hi(c-red)[f b] : List α → β],
+    [#kw[def] foldr #hi(c-red)[f b] (l : List α) : β :=],
+    [#sp(1)#kw[match] l #kw[with]],
     [#sp(1)| []#sp(5)=> #hi(c-red)[b]],
     [#sp(1)| x :: xs => #hi(c-red)[f] x (foldr #hi(c-red)[f b] xs)],
   ),
@@ -175,21 +182,24 @@
     code-card(
       [#kw[def] sumTR xs := helper #hi(c-green)[0] xs],
       [#kw[where]],
-      [#sp(2)helper acc | []#sp(5)=> acc],
-      [#sp(13)| x :: xs => helper (#hi(c-green)[acc + x]) xs],
+      [#sp(2)helper acc l := #kw[match] l #kw[with]],
+      [#sp(4)| []#sp(5)=> acc],
+      [#sp(4)| x :: xs => helper (#hi(c-green)[acc + x]) xs],
     ),
     code-card(
       [#kw[def] catTR xs := helper #hi(c-orange)[""] xs],
       [#kw[where]],
-      [#sp(2)helper acc | []#sp(5)=> acc],
-      [#sp(13)| x :: xs => helper (#hi(c-orange)[acc ++ x]) xs],
+      [#sp(2)helper acc l := #kw[match] l #kw[with]],
+      [#sp(4)| []#sp(5)=> acc],
+      [#sp(4)| x :: xs => helper (#hi(c-orange)[acc ++ x]) xs],
     ),
   ),
   code-card(
     [#kw[def] foldl #hi(c-red)[f b] xs := helper #hi(c-red)[b] xs],
     [#kw[where]],
-    [#sp(2)helper acc | []#sp(5)=> acc],
-    [#sp(13)| x :: xs => helper (#hi(c-red)[f acc x]) xs],
+    [#sp(2)helper acc l := #kw[match] l #kw[with]],
+    [#sp(4)| []#sp(5)=> acc],
+    [#sp(4)| x :: xs => helper (#hi(c-red)[f acc x]) xs],
   ),
 ))
 
@@ -474,7 +484,8 @@ Let's refactor `shout` and `squares`:
 == QUIZ: What is the type of `map`?
 
 ```lean
-def map f
+def map f l :=
+  match l with
   | []      => []
   | x :: xs => f x :: map f xs
 ```
@@ -495,9 +506,11 @@ def map f
 
 ```lean
 -- For any types `α` and `β`:
---   if you give me a transformation from `α` to `β`
---   and a list of `α`s,
---   I'll give you back a list of `β`s
+--   if you give me
+--   * a transformation from `α` to `β`
+--   * a list of `α`s,
+--   I'll give you back
+--   * a list of `β`s
 map : (α → β) → List α → List β
 ```
 
@@ -609,17 +622,20 @@ Let's write a function `cat` to concatenate a list of strings.
 
 ```lean
 -- len
-def foo
+def foo l :=
+  match l with
   | []      => 0
   | _ :: xs => 1 + foo xs
 
 -- sum
-def foo
+def foo l :=
+  match l with
   | []      => 0
   | x :: xs => x + foo xs
 
 -- cat
-def foo
+def foo l :=
+  match l with
   | []      => ""
   | x :: xs => x ++ foo xs
 ```
@@ -691,7 +707,8 @@ foldr (· + ·) 0 [1, 2, 3, 4]
 What does `foldrQuiz` evaluate to?
 
 ```lean
-def foldr f b
+def foldr f b l :=
+  match l with
   | []      => b
   | x :: xs => f x (foldr f b xs)
 ```
@@ -726,7 +743,8 @@ foldr (· :: ·) [] [1, 2, 3]
 == QUIZ: What is the most general type of `foldr`?
 
 ```lean
-def foldr f b
+def foldr f b l :=
+  match l with
   | []      => b
   | x :: xs => f x (foldr f b xs)
 ```
@@ -760,7 +778,8 @@ def foldr f b
 == Tail-Recursive Fold
 
 ```lean
-def foldr (f : α → β → β) (b : β) : List α → β
+def foldr (f : α → β → β) (b : β) (xs : List α) : β :=
+  match xs with
   | []      => b
   | x :: xs => f x (foldr f b xs)
 ```
@@ -848,7 +867,8 @@ catTR                    ["carne", "asada", "torta"]
 def foo (xs : List Int) : Int :=
   helper 0 xs
 where
-  helper (acc : Int) : List Int → Int
+  helper (acc : Int) (xs : List Int) : Int :=
+    match xs with
     | []      => acc
     | x :: xs => helper (acc + x) xs
 
@@ -856,7 +876,8 @@ where
 def foo (xs : List String) : String :=
   helper "" xs
 where
-  helper (acc : String) : List String → String
+  helper (acc : String) (xs : List String) : String :=
+    match xs with
     | []      => acc
     | x :: xs => helper (acc ++ x) xs
 ```
@@ -896,7 +917,8 @@ What does `foldlQuiz` evaluate to?
 def foldl f b xs :=
   helper b xs
 where
-  helper acc
+  helper acc l :=
+    match l with
     | []      => acc
     | x :: xs => helper (f acc x) xs
 ```

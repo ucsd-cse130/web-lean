@@ -191,7 +191,8 @@ error: Missing cases:
 -/
 #guard_msgs in
 -- ANCHOR: shape-missing-case
-def missingCase : Shape -> Float
+def missingCase (s : Shape) : Float :=
+  match s with
   | .mkCircle c => 3.14159 * c.radius.toFloat * c.radius.toFloat
 -- ANCHOR_END: shape-missing-case
 
@@ -202,7 +203,8 @@ will match one of the preceding alternatives
 -/
 #guard_msgs in
 -- ANCHOR: shape-redundant-case
-def redundantCase : Shape -> Float
+def redundantCase (s : Shape) : Float :=
+  match s with
   | .mkCircle c => 3.14159 * c.radius.toFloat * c.radius.toFloat
   | .mkCircle { radius := 0 } => 0.0
   | .mkRect r => r.width.toFloat * r.height.toFloat
@@ -326,7 +328,8 @@ error: Missing cases:
 -/
 #guard_msgs in
 -- ANCHOR: missing-case
-def missingCase : Paragraph -> String
+def missingCase (p : Paragraph) : String :=
+  match p with
   | .text str => wrap "p" str
 -- ANCHOR_END: missing-case
 
@@ -337,7 +340,8 @@ will match one of the preceding alternatives
 -/
 #guard_msgs in
 -- ANCHOR: redundant-case
-def redundantCase : Paragraph -> String
+def redundantCase (p : Paragraph) : String :=
+  match p with
   | .text str => wrap "p" str
   | .heading level str => wrap ("h" ++ toString level) str
   | .heading 0 str => wrap "h1" str
@@ -805,7 +809,8 @@ def e₂ : Expr := .mul e₀ e₁
 -- ANCHOR_END: expr-values
 
 -- ANCHOR: eval
-def eval : Expr -> Int
+def eval (e : Expr) : Int :=
+  match e with
   | .num n   => /-?-/n/-?-/
   | .add l r => /-?-/eval l + eval r/-?-/
   | .sub l r => /-?-/eval l - eval r/-?-/
@@ -853,7 +858,8 @@ def t1234 : Tree := .node 1
 -- ANCHOR_END: tree-value
 
 -- ANCHOR: depth
-def depth : Tree -> Nat
+def depth (t : Tree) : Nat :=
+  match t with
   | .leaf       => /-?-/0/-?-/
   | .node _ l r => /-?-/1 + max (depth l) (depth r)/-?-/
 -- ANCHOR_END: depth

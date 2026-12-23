@@ -193,7 +193,8 @@ def propSquaresNonneg : Prop :=
 /-! ## The `map` pattern -/
 
 -- ANCHOR: map
-def map (f : α → β) : List α → List β
+def map (f : α → β) (xs : List α) : List β :=
+  match xs with
   | []      => /-?-/[]/-?-/
   | x :: xs => /-?-/f x :: map f xs/-?-/
 -- ANCHOR_END: map
@@ -260,7 +261,8 @@ def quiz := map (fun (x, y) => x + y) [1, 2, 3]
 /-! ## Motivation: fold-right (`len`, `sum`, `cat`) -/
 
 -- ANCHOR: len
-def len : List α → Nat
+def len (xs : List α) : Nat :=
+  match xs with
   | []      => 0
   | _ :: xs => 1 + len xs
 -- ANCHOR_END: len
@@ -271,7 +273,8 @@ def len : List α → Nat
 -- ANCHOR_END: len-tests
 
 -- ANCHOR: sum
-def sum : List Int → Int
+def sum (xs : List Int) : Int :=
+  match xs with
   | []      => 0
   | x :: xs => x + sum xs
 -- ANCHOR_END: sum
@@ -307,7 +310,8 @@ def propCatAppend : Prop :=
 /-! ## The `foldr` pattern -/
 
 -- ANCHOR: foldr
-def foldr (f : α → β → β) (b : β) : List α → β
+def foldr (f : α → β → β) (b : β) (xs : List α) : β :=
+  match xs with
   | []      => /-?-/b/-?-/
   | x :: xs => /-?-/f x (foldr f b xs)/-?-/
 -- ANCHOR_END: foldr
@@ -366,7 +370,8 @@ def sumTR (xs : List Int) : Int :=
   /-?-/
   helper 0 xs
 where
-  helper (acc : Int) : List Int → Int
+  helper (acc : Int) (xs : List Int) : Int :=
+    match xs with
     | []      => acc
     | x :: xs => helper (acc + x) xs
   /-?-/
@@ -390,7 +395,8 @@ def catTR (xs : List String) : String :=
   /-?-/
   helper "" xs
 where
-  helper (acc : String) : List String → String
+  helper (acc : String) (xs : List String) : String :=
+    match xs with
     | []      => acc
     | x :: xs => helper (acc ++ x) xs
   /-?-/
@@ -413,7 +419,8 @@ def propCatTR : Prop := ∀ xs : List String, catTR xs = cat xs
 def foldl (f : β → α → β) (b : β) (xs : List α) : β :=
   helper b xs
 where
-  helper (acc : β) : List α → β
+  helper (acc : β) (xs : List α) : β :=
+    match xs with
     | []      => /-?-/acc/-?-/
     | x :: xs => /-?-/helper (f acc x) xs/-?-/
 -- ANCHOR_END: foldl

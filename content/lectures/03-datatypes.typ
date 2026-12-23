@@ -275,6 +275,7 @@ Suppose we write
 
 ```lean
 def quiz (s: Shape): Float :=                     -- (a)
+  match s with
   | .mkCircle c => areaCircle c
 
 def tile34 : Rect := { width := 3, height := 4 }  -- (b)
@@ -302,6 +303,7 @@ Suppose we write
 
 ```lean
 def quiz (s: Shape): Float :=                     -- (a)
+  match s with
   | .mkRect r => 0.0
   | .mkRect r => areaRect r
   | .mkCircle c => areaCircle c
