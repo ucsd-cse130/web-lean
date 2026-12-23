@@ -10,4 +10,10 @@ globs = ["Lectures.+"]
 [[require]]
 name = "plausible"
 git = "https://github.com/leanprover-community/plausible"
-rev = "v4.36.0"
+rev = "v4.34.0"
+
+# Refinement types and automated verification (`rspec`, `rcheck`, `by liquid`)
+[[require]]
+name = "LiquidLean"
+git = "https://github.com/LeanHorn/liquid-lean-2"
+rev = "main"

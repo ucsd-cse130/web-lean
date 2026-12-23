@@ -1,4 +1,5 @@
 import Lectures.Check   -- `#check_prop`: random testing with Plausible
+import LiquidLean
 
 /-
   Lecture: Functional Programming in Lean — Basics (Week 1)
@@ -172,6 +173,28 @@ def myMax (x y : Int) : Int :=
 #guard myMax 100 5 == 100
 -- ANCHOR_END: myMax-tests
 
+rspec myMax.ge : (x : Int) -> (y:Int) -> {v: Int // v >= x ∧ v >= y }
+  := by liquid
+
+rspec myMax.bad : (x : Int) -> (y:Int) -> {v: Int // v >= 100 }
+
+/--
+error:
+===================
+Found a counter-example!
+x := 0
+y := 0
+issue: 100 ≤ 0 does not hold
+(0 shrinks)
+-------------------
+-/
+#guard_msgs in
+-- ANCHOR: myMax-rspec-bad-check
+#check_prop myMax.bad
+-- ANCHOR_END: myMax-rspec-bad-check
+
+
+
 /-! ### Properties of myMax, checked on random inputs by Plausible
 
   `#check_prop P` (see Check.lean) tries ~100 random inputs: it reports
@@ -192,6 +215,9 @@ def myMax_comm : Prop := ∀ x y : Int, myMax x y = myMax y x
 -- the max of a number with itself is that number
 def myMax_self : Prop := ∀ x : Int, myMax x x = x
 -- ANCHOR_END: myMax-props
+
+rspec myMax.self : (x : Int) -> (y: Int) -> {v: Int // x = y -> v = x }
+  := by liquid
 
 -- ANCHOR: myMax-check
 #check_prop myMax_ge          -- Unable to find a counter-example
@@ -335,6 +361,9 @@ def digits (n : Nat) : Nat × Nat := /-?-/(n / 10, n % 10)/-?-/
 -- putting the two digits back together gives the original number
 def digits_ok : Prop :=
   ∀ n : Nat, let ds := digits n; ds.1 * 10 + ds.2 = n
+
+rspec digits.ok : (n : Nat) -> {ds : Nat × Nat // ds.1 * 10 + ds.2 = n }
+  := by liquid
 
 #check_prop digits_ok
 -- ANCHOR_END: digits-ok-prop

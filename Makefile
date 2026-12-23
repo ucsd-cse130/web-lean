@@ -13,9 +13,8 @@ HTML_FILES  := $(patsubst content/%.typ,_site/%.html,$(INDEX_FILES)) \
 # Lean sources for code snippets (see `snippet` in config.typ)
 LEAN_FILES := $(shell find code/Lectures -name '*.lean')
 
-# Every page depends on the config, all content (parents are imported)
-# and the Lean sources its snippets are read from
-DEPS := config.typ $(TYP_FILES) $(LEAN_FILES)
+# Every page depends on the shared config, index helpers, and Lean snippets
+DEPS := config.typ content/index.typ $(LEAN_FILES)
 
 # The main target 'html' depends on all generated HTML files and assets
 html: $(HTML_FILES) assets
@@ -42,7 +41,63 @@ clean:
 check:
 	cd code && lake build
 
-.PHONY: html clean assets check server
+.PHONY: html clean assets check server watch dev
+
+PORT ?= 8000
 
 server:
-	cd _site && python3 -m http.server 8000
+	python3 -m http.server $(PORT) -d _site
+
+# Rebuild automatically whenever a .typ, .lean, or asset file is saved
+define WATCH_PY
+import os, pathlib, subprocess, time
+
+def snap():
+    out = {}
+    paths = [pathlib.Path("config.typ")]
+    for root, pat in [("content", "*.typ"), ("code/Lectures", "*.lean"), ("assets", "*")]:
+        paths += pathlib.Path(root).rglob(pat)
+    for p in paths:
+        if any(part.startswith(".") for part in p.parts):
+            continue
+        try:
+            if p.is_file():
+                out[str(p)] = p.stat().st_mtime_ns
+        except OSError:
+            pass
+    return out
+
+make_cmd = os.environ.get("MAKE", "make")
+prev = snap()
+print("Watching content/, code/Lectures/, config.typ, assets/ (Ctrl-C to stop)...")
+try:
+    while True:
+        time.sleep(0.3)
+        curr = snap()
+        changed = [k for k, v in curr.items() if prev.get(k) != v] + [k for k in prev if k not in curr]
+        if changed:
+            prev = curr
+            ts = time.strftime("%H:%M:%S")
+            names = ", ".join(sorted(changed))
+            print(f"\n[{ts}] Changed: {names}")
+            cmd = [make_cmd]
+            for f in sorted(changed):
+                if f in curr:
+                    cmd += ["-W", f]
+            cmd.append("html")
+            subprocess.run(cmd)
+except KeyboardInterrupt:
+    pass
+endef
+export WATCH_PY
+
+watch: html
+	@python3 -u -c "$$WATCH_PY"
+
+# Run local server + continuous rebuild together (Ctrl-C stops both)
+dev: html
+	@bash -c ' \
+	  python3 -m http.server $(PORT) -d _site & \
+	  PID=$$!; \
+	  trap "kill $$PID 2>/dev/null" EXIT INT TERM; \
+	  python3 -u -c "$$WATCH_PY"'
