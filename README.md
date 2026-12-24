@@ -118,3 +118,165 @@ Day 2: delete, union, Completeness, Models & Proofs (Metamorphic + Inductive + M
     • Test distribution (§4.6): why small keys (maxSize) matter for collisions (tying back to propInsertInsertComm and propInsertPostSameKey).
     • Step 5 (Lean Proofs): prove FindInsertSame and InsertValid — Plausible gives fast feedback while developing, Lean gives certainty for all trees.
     • Recap: BST design + the 5 specification patterns + the 5-step Recipe.
+
+## BST Lecture Outline
+
+### Part 0: Key-Value Lists
+
+0. Lookup tables using Key-Value "association" lists
+
+- each key maps to value
+- first match wins returning `some value`
+- returns `none` otherwise
+
+1. Show the implementation of
+
+- `empty`
+- `insert`
+- `find`
+- `union`
+
+Plus unit tests for each operation
+
+### Part I: BST Datatype
+
+1. Motivation for Binary Search Trees (fast lookup)
+
+2. Picture of BST illustrating how ordering helps seach
+
+3. Show the Lean Datatype
+
+4. Show some candidate trees
+
+5. QUIZ: which of these are valid BST?
+
+- 5 examples, 3 valid and 2 invalid (named as code `t1`, `t2`, `t3`, `t4`, `t5`)
+
+6. QUIZ: which of these are the correct invariant
+
+- show multiple candidate invariants (some correct, some incorrect, missing cases, wrong cases)
+
+7. Snippet showing valid trees satisfy valid spec
+
+8. Show spec and english side-by-side
+
+- using colors to highlight corresponding parts of the spec and the English description
+
+9. Generator
+
+- Bad generator: produces trees that do not satisfy the BST invariant
+- Good generator: produces only trees that satisfy the BST invariant
+- QUIZ: which generator is better and why?
+- Run plausible to check that correct generator only produces valid BSTs
+
+10. Implement `empty` and use `prop_check` to show it satisfies `inv`
+
+### Part II: BST Operations: insert
+
+11. QUIZ: Show buggy variant: `insertDiscard` but call it `insert1`
+
+    - is it ok? will it pass `inv`?
+    - THINK: what is a spec to catch it?
+
+12. QUIZ: Show buggy variant: `insertDuplicate` but call it `insert2`
+
+    - is it ok? will it pass `inv`?
+    - THINK: what is a spec to catch it?
+
+13. QUIZ: Show buggy variant: `insertNoUpdate` but call it `insert3`
+
+    - is it ok? will it pass `inv`?
+    - THINK: what is a spec to catch it?
+
+14. EXERCISE: correct variant call it `insert` but with `???` (to be filled in class)
+    - is it ok? will it pass `inv`?
+
+### Part III: BST Operations: find
+
+15. QUIZ: Show buggy variant: `findReversed` but call it `find1`
+
+    - is it ok?
+    - THINK: what test shows bug?
+    - THINK: what is a spec to catch it?
+
+16. EXERCISE: correct variant call it `find` but with `???` (to be filled in class)
+
+    - is it ok?
+    - THINK: does it pass test above?
+    - THINK: does it pass spec above?
+
+17. Do we have enough specs to catch ALL buggy insert variants?
+    - EXERCISE: add other `post` specs; check the buggy variants fail.
+
+### Part IV: BST Operations: union
+
+15. QUIZ: Show buggy variant: `unionAssumeOrdered` but call it `union1`
+
+    - is it ok?
+    - THINK: what test shows bug?
+    - THINK: what is a spec to catch it?
+
+16. QUIZ: Show buggy variant: `unionCompareRoots` but call it `union2`
+
+    - is it ok?
+    - THINK: what test shows bug?
+    - THINK: what is a spec to catch it?
+
+17. QUIZ: Show buggy variant: `unionWrongPriority` but call it `union3`
+
+    - is it ok?
+    - THINK: what test shows bug?
+    - THINK: what is a spec to catch it?
+
+18. EXERCISE: correct variant call it `union` but with `???` (to be filled in class)
+
+    - is it ok?
+    - THINK: does it pass test above?
+    - THINK: does it pass spec above?
+
+19. Do we have enough specs to catch ALL buggy insert variants?
+    - EXERCISE: add other `post` specs; check the buggy variants fail.
+
+### Part V: Model-Based Specification
+
+20. Ideal: Test against "golden" "reference" "model" implementation
+
+- slow but obviously correct
+- show Hoare's commuting diagram
+
+21. Show `abs: BST -> List` function mapping to "slow-but-correct" reference implementation
+
+22. Show MBT specs:
+
+- `forall k,t. (find k t) == find k (abs t)`
+- `forall k,v,t. abs (insert k v t) == insert k v (abs t)`
+- `forall t1,t2. abs (union t1 t2) == union (abs t1) (abs t2)`
+
+Stuff will fail! Why?!
+
+23. Motivate equivalence relation `=~=`
+
+24. Revisit specs
+
+- `forall k,t. (find k t) =~= find k (abs t)`
+- `forall k,v,t. abs (insert k v t) =~= insert k v (abs t)`
+- `forall t1,t2. abs (union t1 t2) =~= union (abs t1) (abs t2)`
+
+Show it catches all buggy variants!
+
+25. Recap: Three classes of specs
+
+- `inv`
+- `post`
+- `mbt`
+
+| Bug # | Name in BuggyVariants | Description                                                  | Violated Categories |
+| :---- | :-------------------- | :----------------------------------------------------------- | :------------------ |
+| #1    | insertDiscard         | insert discards existing tree, returning singleton node      | POST, MBT           |
+| #2    | insertDuplicate       | insert inserts a duplicate entry on existing key             | INV, POST, MBT      |
+| #3    | insertNoUpdate        | insert keeps old value on existing key                       | POST, MBT           |
+| #4    | deleteDropAbove       | delete drops ancestors above deleted key                     | POST, MBT           |
+| #5    | deleteReversed        | delete reverses </> comparisons (root-only)                  | POST, MBT           |
+| #6    | unionAssumeOrdered    | union assumes all keys in t1 < all keys in t2                | INV, POST, MBT      |
+| #7    | unionCompareRoots     | union assumes k1 < k2 implies all keys of t1 < k2            | INV, POST, MBT      |
+| #8    | unionWrongPriority    | union does not always give left tree priority on shared keys | POST, MBT           |

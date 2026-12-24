@@ -668,7 +668,7 @@ Let's refactor `sum`, `cat`, and `len` — factor the recursion out!
 
 #code("foldr-refactor")
 
-#diagram-fig(foldr-instance-fig, width: 88%)
+// #diagram-fig(foldr-instance-fig, width: 88%)
 
 Using Lean's placeholder syntax `(· + ·)`, you can write this even more concisely:
 
@@ -775,7 +775,7 @@ def foldr f b l :=
 
 #gap
 
-== Tail-Recursive Fold
+== QUIZ: Is `foldr` Tail-Recursive?
 
 ```lean
 def foldr (f : α → β → β) (b : β) (xs : List α) : β :=
@@ -784,9 +784,12 @@ def foldr (f : α → β → β) (b : β) (xs : List α) : β :=
   | x :: xs => f x (foldr f b xs)
 ```
 
-Is `foldr` *tail recursive*?
+*A.* Fer shure!
 
-No! It calls `f` on the result of the recursive call.
+*B.* Hell no!
+
+
+// No! It calls `f` on the result of the recursive call.
 
 #gap
 
@@ -1007,23 +1010,25 @@ foldr : (α → β → β) → β → List α → β  -- Right
 
 == Higher-Order Functions
 
-Iteration patterns over collections:
+*Refactor* common iteration patterns over collections:
 
 - *Filter* values in a collection given a _predicate_
 - *Map* (iterate) a given _transformation_ over a collection
-- *Fold* (reduce) a collection into a value, given a _binary operation_ to combine results
+- *Fold* (reduce) a collection with a _binary operation_
 
-HOFs can be put into libraries to enable modularity
+*Libraries* implement `map`, `filter`, `fold`
+- efficient implementation via optimizations
+- e.g. `map f (map g xs) = map (f ∘ g) xs`
 
-- Data structure *library* implements `map`, `filter`, `fold` for its collections
-  - generic efficient implementation
-  - generic optimizations: `map f (map g xs) = map (f ∘ g) xs`
-- Data structure *clients* use HOFs with specific operations
-  - no need to know the implementation of the collection
+*Clients* use HOFs with specific operations
+- no need to know the implementation of the collection
 
-Foundation of
+*Foundation for Big Data / AI*
 
-- "big data" revolution e.g. _MapReduce_, _Spark_, _TensorFlow_, _PyTorch_
-- "web programming" revolution e.g. _React_, _Angular_, _Svelte_
+- e.g. _MapReduce_, _Spark_, _TensorFlow_, _PyTorch_, ...
+
+*Foundation for Modern Web Programming*
+
+- e.g. _React_, _Angular_, _Vue_, _Svelte_, ...
 
 #diagram-fig(recipe)

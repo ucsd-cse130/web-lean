@@ -1,13 +1,14 @@
 import LiquidLean
-/-! # Simple Binary Search Tree (`SearchTree`) verified with LiquidLean
+import Lectures.Check   -- `#check_prop`: random testing with Plausible
+/-! # Simple Binary Search Tree (`Tree`) verified with LiquidLean
 
 A self-contained specification and verification of binary search trees,
-extracted from VFA's `SearchTree` and `ADT` modules:
+extracted from VFA's `Tree` and `ADT` modules:
 
-1. `SearchTree` datatype
+1. `Tree` datatype
 2. `ForallT` and `BST` invariants (via `rdata`)
 3. Implementation of `empty`, `bound`, `lookup`, `insert`, and `elements`
-4. `rspec`/`rcheck` properties of `SearchTree` (BST preservation, lookup/bound laws)
+4. `rspec`/`rcheck` properties of `Tree` (BST preservation, lookup/bound laws)
 5. Reference specification (`partial_map`), abstraction function `Abs`, and the
    `*_relate` proofs (`empty_relate`, `bound_relate`, `lookup_relate`,
    `insert_relate`, `elements_relate`)
@@ -16,59 +17,62 @@ set_option Elab.async false
 
 namespace BstSimple
 
-/-! ## 1. The `SearchTree` type -/
+/-! ## 1. The `Tree` type -/
 
 abbrev key := Nat
 
-inductive SearchTree (V : Type) where
-  | E
-  | T (l : SearchTree V) (k : key) (v : V) (r : SearchTree V)
-open SearchTree
+inductive Tree (V : Type) where
+  | Leaf
+  | Node (k : key) (v : V) (l : Tree V) (r : Tree V)
+open Tree
 
 /-! ## 2. The BST invariant -/
 
 -- All key-value pairs in the tree satisfy `P`
-rdata SearchTree.ForallT {V : Type} (P : key → V → Prop) where
-  | T (l : SearchTree V) (k : key) (v : {v : V // P k v}) (r : SearchTree V)
+rdata Tree.ForallT {V : Type} (P : key → V → Prop) where
+  | Node (k : key) (v : {v : V // P k v}) (l : Tree V) (r : Tree V)
 
 -- Binary Search Tree invariant: all keys in `l` are `< k`, all keys in `r` are `> k`
-rdata SearchTree.BST {V : Type} where
-  | T (l : SearchTree V) (k : {k : key // l.ForallT (fun y _ => y < k)}) (v : V)
-      (r : {r : SearchTree V // r.ForallT (fun y _ => y > k)})
+rdata Tree.BST {V : Type} where
+   | Node (k : key) (v : V)
+          (l : {l : Tree V // l.ForallT (fun y _ => y < k)})
+          (r : {r : Tree V // r.ForallT (fun y _ => y > k)})
 
-/-! ## 3. Operations on `SearchTree` -/
+/-! ## 3. Operations on `Tree` -/
 
-def empty {V : Type} : SearchTree V := E
+def empty {V : Type} : Tree V := Leaf
 
-@[grind] def bound {V : Type} (x : key) : SearchTree V → Bool
-  | E => false
-  | T l y _ r => if x < y then bound x l else if y < x then bound x r else true
+@[grind] def bound {V : Type} (x : key) : Tree V → Bool
+  | Leaf => false
+  | Node y _ l r => if x < y then bound x l else if y < x then bound x r else true
 
-@[grind] def lookup {V : Type} (d : V) (x : key) : SearchTree V → V
-  | E => d
-  | T l y v r => if x < y then lookup d x l else if y < x then lookup d x r else v
+@[grind] def lookup {V : Type} (d : V) (x : key) : Tree V → V
+  | Leaf => d
+  | Node y v l r => if x < y then lookup d x l else if y < x then lookup d x r else v
 
-def insert {V : Type} (x : key) (v : V) : SearchTree V → SearchTree V
-  | E => T E x v E
-  | T l y v' r =>
-    if x < y then T (insert x v l) y v' r
-    else if y < x then T l y v' (insert x v r)
-    else T l x v r
+def insert {V : Type} (x : key) (v : V) : Tree V → Tree V
+  | Leaf => Node x v Leaf Leaf
+  | Node y v' l r =>
+    if x < y then Node y v' (insert x v l) r
+    else if y < x then Node y v' l (insert x v r)
+    else Node x v l r
+
+-- Reference Implementation?
 
 -- Pivot append, used to define in-order `elements` while preserving sortedness
 def pivApp {V : Type} (k : key) (v : V) : List (key × V) → List (key × V) → List (key × V)
   | [], ys => (k, v) :: ys
   | x :: xs, ys => x :: pivApp k v xs ys
 
-@[grind] def elements {V : Type} : SearchTree V → List (key × V)
-  | E => []
-  | T l k v r => pivApp k v (elements l) (elements r)
+@[grind] def elements {V : Type} : Tree V → List (key × V)
+  | Leaf => []
+  | Node k v l r => pivApp k v (elements l) (elements r)
 
-/-! ## 4. `rspec`/`rcheck` properties of `SearchTree` -/
+/-! ## 4. `rspec`/`rcheck` properties of `Tree` -/
 
 /-! ### BST invariant preservation -/
 
-rspec empty.bst : {V : Type} → {t : SearchTree V // t.BST}
+rspec empty.bst : {V : Type} → {t : Tree V // t.BST}
 /--
 info: BstSimple.empty.bst : ∀ (V : Type), empty.BST
 (0 VCs)
@@ -77,19 +81,19 @@ info: BstSimple.empty.bst : ∀ (V : Type), empty.BST
 rcheck empty
 
 rspec insert.forallT : {V : Type} → ∀ (P : key → V → Prop), (x : key) → (v : {v : V // P x v})
-  → (t : {t : SearchTree V // t.ForallT P}) → {t' : SearchTree V // t'.ForallT P}
+  → (t : {t : Tree V // t.ForallT P}) → {t' : Tree V // t'.ForallT P}
 /--
 info: BstSimple.insert.forallT : ∀ (V : Type) (P : key → V → Prop) (x : key) (v : V),
-  P x v → ∀ (t : SearchTree V), ForallT P t → ForallT P (insert x v t)
+  P x v → ∀ (t : Tree V), ForallT P t → ForallT P (insert x v t)
 (0 VCs)
 -/
 #guard_msgs in
 rcheck insert
 
-rspec insert.bst : {V : Type} → (x : key) → (v : V) → (t : {t : SearchTree V // t.BST})
-  → {t' : SearchTree V // t'.BST}
+rspec insert.bst : {V : Type} → (x : key) → (v : V) → (t : {t : Tree V // t.BST})
+  → {t' : Tree V // t'.BST}
 /--
-info: BstSimple.insert.bst : ∀ (V : Type) (x : key) (v : V) (t : SearchTree V), t.BST → (insert x v t).BST
+info: BstSimple.insert.bst : ∀ (V : Type) (x : key) (v : V) (t : Tree V), t.BST → (insert x v t).BST
 (8 VCs)
 -/
 #guard_msgs in
@@ -97,7 +101,7 @@ rcheck insert
 
 /-! ### Algebraic `empty`, `lookup`, `bound`, `insert` properties -/
 
-rspec empty.lookup : {V : Type} → {t : SearchTree V // ∀ (d : V) (x : key), lookup d x t = d}
+rspec empty.lookup : {V : Type} → {t : Tree V // ∀ (d : V) (x : key), lookup d x t = d}
 /--
 info: BstSimple.empty.lookup : ∀ (V : Type) (d : V) (x : key), lookup d x empty = d
 (1 VCs)
@@ -105,7 +109,7 @@ info: BstSimple.empty.lookup : ∀ (V : Type) (d : V) (x : key), lookup d x empt
 #guard_msgs in
 rcheck empty
 
-rspec empty.bound : {V : Type} → {t : SearchTree V // ∀ (x : key), bound x t = false}
+rspec empty.bound : {V : Type} → {t : Tree V // ∀ (x : key), bound x t = false}
 /--
 info: BstSimple.empty.bound : ∀ (V : Type) (x : key), bound x empty = false
 (1 VCs)
@@ -113,29 +117,29 @@ info: BstSimple.empty.bound : ∀ (V : Type) (x : key), bound x empty = false
 #guard_msgs in
 rcheck empty
 
-rspec insert.lookup_eq : {V : Type} → (x : key) → (v : V) → (t : SearchTree V)
-  → {t' : SearchTree V // ∀ d, lookup d x t' = v}
+rspec insert.lookup_eq : {V : Type} → (x : key) → (v : V) → (t : Tree V)
+  → {t' : Tree V // ∀ d, lookup d x t' = v}
 /--
-info: BstSimple.insert.lookup_eq : ∀ (V : Type) (x : key) (v : V) (t : SearchTree V) (d : V), lookup d x (insert x v t) = v
+info: BstSimple.insert.lookup_eq : ∀ (V : Type) (x : key) (v : V) (t : Tree V) (d : V), lookup d x (insert x v t) = v
 (8 VCs)
 -/
 #guard_msgs in
 rcheck insert
 
-rspec insert.lookup_neq : {V : Type} → (x : key) → (v : V) → (t : SearchTree V)
-  → {t' : SearchTree V // ∀ d x', x ≠ x' → lookup d x' t' = lookup d x' t}
+rspec insert.lookup_neq : {V : Type} → (x : key) → (v : V) → (t : Tree V)
+  → {t' : Tree V // ∀ d x', x ≠ x' → lookup d x' t' = lookup d x' t}
 /--
-info: BstSimple.insert.lookup_neq : ∀ (V : Type) (x : key) (v : V) (t : SearchTree V) (d : V) (x' : key),
+info: BstSimple.insert.lookup_neq : ∀ (V : Type) (x : key) (v : V) (t : Tree V) (d : V) (x' : key),
   x ≠ x' → lookup d x' (insert x v t) = lookup d x' t
 (8 VCs)
 -/
 #guard_msgs in
 rcheck insert
 
-rspec insert.bound : {V : Type} → (x : key) → (v : V) → (t : SearchTree V)
-  → {t' : SearchTree V // ∀ x', bound x' t' = (x == x' || bound x' t)}
+rspec insert.bound : {V : Type} → (x : key) → (v : V) → (t : Tree V)
+  → {t' : Tree V // ∀ x', bound x' t' = (x == x' || bound x' t)}
 /--
-info: BstSimple.insert.bound : ∀ (V : Type) (x : key) (v : V) (t : SearchTree V) (x' : key),
+info: BstSimple.insert.bound : ∀ (V : Type) (x : key) (v : V) (t : Tree V) (x' : key),
   bound x' (insert x v t) = (x == x' || bound x' t)
 (8 VCs)
 -/
@@ -143,18 +147,18 @@ info: BstSimple.insert.bound : ∀ (V : Type) (x : key) (v : V) (t : SearchTree 
 rcheck insert
 
 rspec lookup.default : {V : Type} → (d : V) → (x : key)
-  → (t : {t : SearchTree V // bound x t = false}) → {v : V // v = d}
+  → (t : {t : Tree V // bound x t = false}) → {v : V // v = d}
 /--
-info: BstSimple.lookup.default : ∀ (V : Type) (d : V) (x : key) (t : SearchTree V), bound x t = false → lookup d x t = d
+info: BstSimple.lookup.default : ∀ (V : Type) (d : V) (x : key) (t : Tree V), bound x t = false → lookup d x t = d
 (4 VCs)
 -/
 #guard_msgs in
 rcheck lookup
 
-rspec bound.value : {V : Type} → (k : key) → (t : SearchTree V)
+rspec bound.value : {V : Type} → (k : key) → (t : Tree V)
   → {b : Bool // b = true → ∀ d d', lookup d k t = lookup d' k t}
 /--
-info: BstSimple.bound.value : ∀ (V : Type) (k : key) (t : SearchTree V),
+info: BstSimple.bound.value : ∀ (V : Type) (k : key) (t : Tree V),
   bound k t = true → ∀ (d d' : V), lookup d k t = lookup d' k t
 (4 VCs)
 -/
@@ -162,18 +166,18 @@ info: BstSimple.bound.value : ∀ (V : Type) (k : key) (t : SearchTree V),
 rcheck bound
 
 -- Proof function for `insert_shadow_equality`
-def insert_shadow_pf {V : Type} (x : key) (v v' : V) : SearchTree V → Unit
-  | E => ()
-  | T l y _ r =>
+def insert_shadow_pf {V : Type} (x : key) (v v' : V) : Tree V → Unit
+  | Leaf => ()
+  | Node y _ l r =>
     if x < y then insert_shadow_pf x v v' l
     else if y < x then insert_shadow_pf x v v' r
     else ()
 
-rspec insert_shadow_pf.ok : {V : Type} → (x : key) → (v : V) → (v' : V) → (t : SearchTree V)
+rspec insert_shadow_pf.ok : {V : Type} → (x : key) → (v : V) → (v' : V) → (t : Tree V)
   → {_u : Unit // insert x v' (insert x v t) = insert x v' t}
 attribute [local grind] insert in
 /--
-info: BstSimple.insert_shadow_pf.ok : ∀ (V : Type) (x : key) (v v' : V) (t : SearchTree V),
+info: BstSimple.insert_shadow_pf.ok : ∀ (V : Type) (x : key) (v v' : V) (t : Tree V),
   insert x v' (insert x v t) = insert x v' t
 (4 VCs)
 -/
@@ -184,9 +188,9 @@ rcheck insert_shadow_pf
 
 abbrev partial_map (V : Type) := key → Option V
 
-def map_empty {V : Type} : partial_map V := fun _ => none
+@[grind] def map_empty {V : Type} : partial_map V := fun _ => none
 
-def map_update {V : Type} (m : partial_map V) (x : key) (v : V) : partial_map V :=
+@[grind] def map_update {V : Type} (m : partial_map V) (x : key) (v : V) : partial_map V :=
   fun x' => if x = x' then some v else m x'
 
 def map_bound {V : Type} (k : key) (m : partial_map V) : Bool :=
@@ -195,7 +199,7 @@ def map_bound {V : Type} (k : key) (m : partial_map V) : Bool :=
 def map_find {V : Type} (d : V) (k : key) (m : partial_map V) : V :=
   (m k).getD d
 
-def map_union {V : Type} (m1 m2 : partial_map V) : partial_map V := fun k =>
+@[grind] def map_union {V : Type} (m1 m2 : partial_map V) : partial_map V := fun k =>
   match m1 k, m2 k with
   | none, none => none
   | none, some v => some v
@@ -234,45 +238,44 @@ info: BstSimple.map_union.apply : ∀ (V : Type) (m1 m2 : partial_map V) (k : ke
 #guard_msgs in
 rcheck map_union
 
--- Abstraction function mapping a `SearchTree` directly to a `partial_map`
-def Abs {V : Type} : SearchTree V → partial_map V
-  | E => map_empty
-  | T l k v r => map_update (map_union (Abs l) (Abs r)) k v
+-- Abstraction function mapping a `Tree` directly to a `partial_map`
+def Abs {V : Type} : Tree V → partial_map V
+  | Leaf => map_empty
+  | Node k v l r => map_update (map_union (Abs l) (Abs r)) k v
 
-rspec Abs.prop : {V : Type} → ∀ (P : key → V → Prop), (t : {t : SearchTree V // t.ForallT P})
+@[local grind =]
+theorem Abs_Leaf {V : Type} (x : key) :
+  Abs (Leaf : Tree V) x = map_empty x
+  := rfl
+
+@[local grind =]
+theorem Abs_Node {V : Type} (k : key) (v : V) (l r : Tree V) (x : key) :
+  Abs (Node k v l r) x = map_update (map_union (Abs l) (Abs r)) k v x
+  := rfl
+
+rspec Abs.prop : {V : Type} → ∀ (P : key → V → Prop), (t : {t : Tree V // t.ForallT P})
   → {m : partial_map V // ∀ k v, m k = some v → P k v}
 /--
-info: BstSimple.Abs.prop : ∀ (V : Type) (P : key → V → Prop) (t : SearchTree V),
+info: BstSimple.Abs.prop : ∀ (V : Type) (P : key → V → Prop) (t : Tree V),
   ForallT P t → ∀ (k : key) (v : V), Abs t k = some v → P k v
 (2 VCs)
 -/
 #guard_msgs in
 rcheck Abs
 
-section Relate
-
-@[local grind =] theorem map_empty_apply {V : Type} (x : key) :
-    (map_empty : partial_map V) x = none := rfl
-@[local grind =] theorem map_update_apply {V : Type} (m : partial_map V) (x : key) (v : V) (x' : key) :
-    map_update m x v x' = if x = x' then some v else m x' := rfl
-@[local grind =] theorem map_union_apply {V : Type} (m1 m2 : partial_map V) (k : key) :
-    map_union m1 m2 k = match m1 k, m2 k with
-      | none, none => none | none, some v => some v
-      | some v, none => some v | some _, some _ => none := rfl
-
 -- Proves both `bound_relate` (`(Abs t x).isSome = bound x t`) and
 -- `lookup_relate` (`(Abs t x).getD d = lookup d x t`) directly by `rcheck Abs`
-rspec Abs.eq : {V : Type} → (t : {t : SearchTree V // t.BST}) → (x : key) → {o : Option V //
-  o.isSome = bound x t ∧ ∀ d, o.getD d = lookup d x t}
+rspec Abs.eq :
+  {V : Type} → (t : {t : Tree V // t.BST}) → (x : key) → {o : Option V // o.isSome = bound x t ∧ ∀ d, o.getD d = lookup d x t}
 /--
-info: BstSimple.Abs.eq : ∀ (V : Type) (t : SearchTree V),
+info: BstSimple.Abs.eq : ∀ (V : Type) (t : Tree V),
   t.BST → ∀ (x : key), (Abs t x).isSome = bound x t ∧ ∀ (d : V), (Abs t x).getD d = lookup d x t
 (8 VCs)
 -/
 #guard_msgs in
 rcheck Abs
 
-rspec empty.relate : {V : Type} → {t : SearchTree V // ∀ x, Abs t x = map_empty x}
+rspec empty.relate : {V : Type} → {t : Tree V // ∀ x, Abs t x = map_empty x}
 /--
 info: BstSimple.empty.relate : ∀ (V : Type) (x : key), Abs empty x = map_empty x
 (1 VCs)
@@ -280,12 +283,13 @@ info: BstSimple.empty.relate : ∀ (V : Type) (x : key), Abs empty x = map_empty
 #guard_msgs in
 rcheck empty
 
-rspec insert.relate : {V : Type} → (x : key) → (v : V) → (t : {t : SearchTree V // t.BST})
-  → {t' : SearchTree V //
+rspec insert.relate : {V : Type} → (x : key) → (v : V) → (t : {t : Tree V // t.BST})
+  → {t' : Tree V //
       ∀ x', (Abs t' x').isSome = (map_update (Abs t) x v x').isSome ∧
-            (Abs t' x').getD v = (map_update (Abs t) x v x').getD v}
+            (Abs t' x').getD v = (map_update (Abs t) x v x').getD v
+    }
 /--
-info: BstSimple.insert.relate : ∀ (V : Type) (x : key) (v : V) (t : SearchTree V),
+info: BstSimple.insert.relate : ∀ (V : Type) (x : key) (v : V) (t : Tree V),
   t.BST →
     ∀ (x' : key),
       (Abs (insert x v t) x').isSome = (map_update (Abs t) x v x').isSome ∧
@@ -295,25 +299,39 @@ info: BstSimple.insert.relate : ∀ (V : Type) (x : key) (v : V) (t : SearchTree
 #guard_msgs in
 rcheck insert
 
-end Relate
+
+
+rspec insert.relateS : {V : Type} → (x : key) → (v : V) → (t : {t : Tree V // t.BST})
+  → {t' : Tree V // ∀ x', (Abs t' x') = map_update (Abs t) x v x' }
+/--
+info: BstSimple.insert.relateS : ∀ (V : Type) (x : key) (v : V) (t : Tree V),
+  t.BST → ∀ (x' : key), Abs (insert x v t) x' = map_update (Abs t) x v x'
+(18 VCs)
+-/
+#guard_msgs in
+rcheck insert
+
+/-
+
+----------------------------------------------------------------------------------------
 
 /-! ### Top-level `*_relate` theorems for `empty`, `bound`, `lookup`, `insert` -/
 
 theorem empty_relate {V : Type} : Abs (@empty V) = map_empty :=
   funext (empty.relate _)
 
-theorem bound_relate {V : Type} (t : SearchTree V) (k : key) (h : t.BST) :
+theorem bound_relate {V : Type} (t : Tree V) (k : key) (h : t.BST) :
     map_bound k (Abs t) = bound k t :=
   (Abs.eq _ t h k).1
 
-theorem lookup_relate {V : Type} (t : SearchTree V) (d : V) (k : key) (h : t.BST) :
+theorem lookup_relate {V : Type} (t : Tree V) (d : V) (k : key) (h : t.BST) :
     map_find d k (Abs t) = lookup d k t :=
   (Abs.eq _ t h k).2 d
 
-theorem insert_relate {V : Type} (t : SearchTree V) (k : key) (v : V) (h : t.BST) :
+theorem insert_relate {V : Type} (t : Tree V) (k : key) (v : V) (h : t.BST) :
     Abs (insert k v t) = map_update (Abs t) k v := by
   funext x
-  obtain ⟨h1, h2⟩ := insert.relate _ k v t h x
+  obtain h1 := insert.relate _ k v t h x
   cases h_lhs : Abs (insert k v t) x <;> cases h_rhs : map_update (Abs t) k v x <;> simp_all
 
 /-! ## 6. `elements` properties and `elements_relate` -/
@@ -358,58 +376,58 @@ info: BstSimple.pivApp.rel : ∀ (V : Type) (k : key) (v : V) (xs : List (key ×
 rcheck pivApp
 
 rspec elements.preserves_forall : {V : Type} → ∀ (P : key → V → Prop),
-  (t : {t : SearchTree V // t.ForallT P}) → List {p : key × V // P p.1 p.2}
+  (t : {t : Tree V // t.ForallT P}) → List {p : key × V // P p.1 p.2}
 /--
-info: BstSimple.elements.preserves_forall : ∀ (V : Type) (P : key → V → Prop) (t : SearchTree V),
+info: BstSimple.elements.preserves_forall : ∀ (V : Type) (P : key → V → Prop) (t : Tree V),
   ForallT P t → List.All (fun p => P p.fst p.snd) (elements t)
 (10 VCs)
 -/
 #guard_msgs in
 rcheck elements
 
-rspec elements.sorted : {V : Type} → (t : {t : SearchTree V // t.BST})
+rspec elements.sorted : {V : Type} → (t : {t : Tree V // t.BST})
   → {l : List (key × V) // l.Rel (fun p q => p.1 < q.1)}
 /--
-info: BstSimple.elements.sorted : ∀ (V : Type) (t : SearchTree V), t.BST → List.Rel (fun p q => p.fst < q.fst) (elements t)
+info: BstSimple.elements.sorted : ∀ (V : Type) (t : Tree V), t.BST → List.Rel (fun p q => p.fst < q.fst) (elements t)
 (4 VCs)
 -/
 #guard_msgs in
 rcheck elements using pivApp.rel
 
-rspec elements.complete : {V : Type} → (t : SearchTree V)
+rspec elements.complete : {V : Type} → (t : Tree V)
   → {l : List (key × V) // ∀ k d, bound k t = true → (k, lookup d k t) ∈ l}
 /--
-info: BstSimple.elements.complete : ∀ (V : Type) (t : SearchTree V) (k : key) (d : V),
+info: BstSimple.elements.complete : ∀ (V : Type) (t : Tree V) (k : key) (d : V),
   bound k t = true → (k, lookup d k t) ∈ elements t
 (13 VCs)
 -/
 #guard_msgs in
 rcheck elements
 
-rspec elements.complete_inverse : {V : Type} → (t : {t : SearchTree V // t.BST})
+rspec elements.complete_inverse : {V : Type} → (t : {t : Tree V // t.BST})
   → List {p : key × V // bound p.1 t = true}
 /--
-info: BstSimple.elements.complete_inverse : ∀ (V : Type) (t : SearchTree V),
+info: BstSimple.elements.complete_inverse : ∀ (V : Type) (t : Tree V),
   t.BST → List.All (fun p => bound p.fst t = true) (elements t)
 (12 VCs)
 -/
 #guard_msgs in
 rcheck elements
 
-rspec elements.correct : {V : Type} → (t : {t : SearchTree V // t.BST})
+rspec elements.correct : {V : Type} → (t : {t : Tree V // t.BST})
   → List {p : key × V // bound p.1 t = true ∧ ∀ d, lookup d p.1 t = p.2}
 /--
-info: BstSimple.elements.correct : ∀ (V : Type) (t : SearchTree V),
+info: BstSimple.elements.correct : ∀ (V : Type) (t : Tree V),
   t.BST → List.All (fun p => bound p.fst t = true ∧ ∀ (d : V), lookup d p.fst t = p.snd) (elements t)
 (13 VCs)
 -/
 #guard_msgs in
 rcheck elements
 
-rspec bound.elements : {V : Type} → (x : key) → (t : SearchTree V)
+rspec bound.elements : {V : Type} → (x : key) → (t : Tree V)
   → {b : Bool // b = true → ∃ v, (x, v) ∈ elements t}
 /--
-info: BstSimple.bound.elements : ∀ (V : Type) (x : key) (t : SearchTree V), bound x t = true → ∃ v, (x, v) ∈ elements t
+info: BstSimple.bound.elements : ∀ (V : Type) (x : key) (t : Tree V), bound x t = true → ∃ v, (x, v) ∈ elements t
 (4 VCs)
 -/
 #guard_msgs in
@@ -441,11 +459,11 @@ private theorem pairwise_of_rel {α : Type} {R : α → α → Prop} : ∀ {l : 
     simp only [List.Rel, LL.List.All_iff] at h
     exact List.pairwise_cons.2 ⟨h.2.1, pairwise_of_rel h.2.2⟩
 
-theorem elements_nodup_keys {V : Type} (t : SearchTree V) (h : t.BST) :
+theorem elements_nodup_keys {V : Type} (t : Tree V) (h : t.BST) :
     ((elements t).map Prod.fst).Nodup :=
   (List.pairwise_map.2 (pairwise_of_rel (elements.sorted _ t h))).imp Nat.ne_of_lt
 
-theorem elements_relate {V : Type} (t : SearchTree V) (h : t.BST) :
+theorem elements_relate {V : Type} (t : Tree V) (h : t.BST) :
     map_of_list (elements t) = Abs t := by
   funext x
   obtain ⟨hb_eq, hv_eq⟩ := Abs.eq _ t h x
@@ -457,13 +475,15 @@ theorem elements_relate {V : Type} (t : SearchTree V) (h : t.BST) :
       obtain ⟨⟨k, v⟩, hm, rfl⟩ := List.mem_map.1 hx
       simpa [hb] using LL.List.All_iff.1 (elements.complete_inverse _ t h) (k, v) hm
   · cases t with
-    | E => simp [bound] at hb
-    | T l k d r =>
-      cases ha : Abs (T l k d r) x with
+    | Leaf => simp [bound] at hb
+    | Node k d l r =>
+      cases ha : Abs (Node k d l r) x with
       | none => simp [ha, hb] at hb_eq
       | some w =>
-        have hw : w = lookup d x (T l k d r) := by simpa [ha] using hv_eq d
+        have hw : w = lookup d x (Node k d l r) := by simpa [ha] using hv_eq d
         subst hw
         exact map_of_list.in _ _ (elements_nodup_keys _ h) x _ (elements.complete _ _ x d hb)
 
 end BstSimple
+
+-/

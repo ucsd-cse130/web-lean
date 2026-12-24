@@ -87,13 +87,30 @@ def propFourCharsAll : Prop :=
 /-! ## The `filter` pattern -/
 
 -- ANCHOR: filter
-def filter (f : α → Bool) (xs: List α) : List α :=
+def filter {α: Type} (f : α → Bool) (xs: List α) : List α :=
   match xs with
   | []      => /-?-/[]/-?-/
   | x :: xs => /-?-/if f x then x :: filter f xs else filter f xs/-?-/
 -- ANCHOR_END: filter
 
--- rspec filter.len : forall α, (α -> Bool) -> (xs: List Int) -> {v: List α // v.length <= xs.length }
+rspec filter.len : {α: Type} -> (α -> Bool) -> (xs: List α) -> {v: List α // v.length <= xs.length }
+
+/--
+info: Hof.filter.len : ∀ (α : Type) (a : α → Bool) (xs : List α), (filter a xs).length ≤ xs.length
+(3 VCs)
+-/
+#guard_msgs in
+rcheck filter
+
+
+rspec filter.res : {α: Type} -> (f: α -> Bool) -> (xs: List α) -> List {v:α // f v}
+
+/--
+info: Hof.filter.res : ∀ (α : Type) (f : α → Bool) (xs : List α), List.All (fun v => f v = true) (filter f xs)
+(0 VCs)
+-/
+#guard_msgs in
+rcheck filter
 
 -- ANCHOR: filter-refactor
 def isEven (x : Int) : Bool := x % 2 == 0
@@ -106,6 +123,19 @@ def isFour (x : String) : Bool := x.length == 4
 def fourChars' (xs : List String) : List String :=
   filter isFour xs
 -- ANCHOR_END: filter-refactor
+
+-- ANCHOR:filter-rspec
+rspec evens'.res : List Int -> List {v: Int // v % 2 == 0}
+/--
+info: Hof.evens'.res : ∀ (a : List Int), List.All (fun v => (v % 2 == 0) = true) (evens' a)
+(1 VCs)
+-/
+#guard_msgs in
+rcheck evens'
+
+
+
+-- ANCHOR_END: filter-rspec
 
 -- ANCHOR: filter-tests
 #guard filter isEven [1, 2, 3, 4] == [2, 4]
@@ -154,6 +184,14 @@ def shout (xs : List Char) : List Char :=
 #guard shout ['h', 'e', 'l', 'l', 'o'] == ['H', 'E', 'L', 'L', 'O']
 -- ANCHOR_END: shout-tests
 
+rspec shout.len : (xs: List Char) -> {v : List Char // v.length = xs.length}
+/--
+info: Hof.shout.len : ∀ (xs : List Char), (shout xs).length = xs.length
+(2 VCs)
+-/
+#guard_msgs in
+rcheck shout
+
 -- ANCHOR: shout-prop
 def propShoutLength : Prop :=
   ∀ xs : List Char, (shout xs).length = xs.length
@@ -193,7 +231,7 @@ def propSquaresNonneg : Prop :=
 /-! ## The `map` pattern -/
 
 -- ANCHOR: map
-def map (f : α → β) (xs : List α) : List β :=
+def map {α β: Type} (f : α → β) (xs : List α) : List β :=
   match xs with
   | []      => /-?-/[]/-?-/
   | x :: xs => /-?-/f x :: map f xs/-?-/
@@ -216,8 +254,14 @@ def squares' (xs : List Int) : List Int :=
 #guard squares' [1, 2, 3, 4] == [1, 4, 9, 16]
 
 -- ANCHOR: map-props
-def propMapLength : Prop :=
-  ∀ xs : List Int, (map (fun x => x * x) xs).length = xs.length
+rspec map.length : {α β : Type} -> (α -> β) -> (xs: List α) -> {v : List β // v.length = xs.length}
+
+/--
+info: Hof.map.length : ∀ (α β : Type) (a : α → β) (xs : List α), (map a xs).length = xs.length
+(2 VCs)
+-/
+#guard_msgs in
+rcheck map
 
 def propMapFusion : Prop :=
   ∀ xs : List Int,
@@ -226,22 +270,13 @@ def propMapFusion : Prop :=
 -- ANCHOR_END: map-props
 
 -- ANCHOR: map-check
-#check_prop propMapLength
 #check_prop propMapFusion
 -- ANCHOR_END: map-check
 
 -- ANCHOR: map-proof
-theorem MapLength (f : α → β) (xs : List α) :
-    (map f xs).length = xs.length := by
-  induction xs with
-  | nil => simp [map]
-  | cons x xs ih => simp [map, ih]
-
 theorem MapFusion (f : β → γ) (g : α → β) (xs : List α) :
     map f (map g xs) = map (f ∘ g) xs := by
-  induction xs with
-  | nil => simp [map]
-  | cons x xs ih => simp [map, ih]
+  induction xs <;> grind [map]
 -- ANCHOR_END: map-proof
 
 set_option pp.mvars false in
@@ -458,15 +493,14 @@ def propFoldlRev : Prop :=
 -- ANCHOR_END: foldl-check
 
 -- ANCHOR: foldl-proof
-theorem FoldlSumHelper (acc : Int) (xs : List Int) :
-    foldl.helper (· + ·) acc xs = acc + foldr (· + ·) 0 xs := by
-  induction xs generalizing acc with
-  | nil => simp [foldl.helper, foldr]
-  | cons x xs ih =>
-    simp [foldl.helper, foldr, ih]
-    omega
+theorem FoldlSumHelper (acc : Int) (xs : List Int):
+  foldl.helper (· + ·) acc xs = acc + foldr (· + ·) 0 xs
+  := by
+  induction xs generalizing acc <;> grind [foldl.helper, foldr]
 
-theorem FoldlSum : propFoldlSum := by
+
+theorem FoldlSum : propFoldlSum
+  := by
   intro xs
   simp [foldl, FoldlSumHelper]
 -- ANCHOR_END: foldl-proof
